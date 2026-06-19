@@ -862,7 +862,140 @@ body {
     color: var(--text-muted);
 }
 
+/* --- NOTIFICACIONES TOAST --- */
+.toast-container {
+    position: fixed;
+    top: 2rem;
+    right: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.toast {
+    background: var(--bg-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-color);
+    padding: 12px 20px;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 280px;
+    max-width: 400px;
+    pointer-events: auto;
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    animation: toast-slide-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes toast-slide-in {
+    to { transform: translateX(0); }
+}
+
+.toast.hide {
+    transform: translateX(120%);
+    opacity: 0;
+}
+
+.toast-success i { color: var(--color-new); }
+.toast-error i { color: var(--color-deprecated); }
+.toast-info i { color: var(--color-fixed); }
+
+/* --- CONTROLES DEL COMPOSER HEADER --- */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-reset, .btn-close-composer {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    transition: color var(--transition-fast), background-color var(--transition-fast);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-reset:hover:not(:disabled), .btn-close-composer:hover {
+    color: var(--primary-color);
+    background-color: rgba(99, 102, 241, 0.1);
+}
+
+.btn-reset:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
 /* --- RESPONSIVIDAD ADICIONAL --- */
+@media (max-width: 1024px) {
+    .app-content {
+        grid-template-columns: 1fr;
+    }
+    
+    .app-sidebar {
+        order: 2;
+    }
+    
+    .feed-section {
+        order: 1;
+    }
+
+    /* Tweet Composer como modal flotante en móvil/tablet */
+    #tweet-composer {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -30%) scale(0.95);
+        width: 90%;
+        max-width: 480px;
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease;
+    }
+
+    #tweet-composer.open {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    /* Overlay animado mediante selector :has() */
+    body:has(#tweet-composer.open)::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        z-index: 999;
+        animation: fade-in-overlay var(--transition-fast) forwards;
+    }
+}
+
+@keyframes fade-in-overlay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 @media (max-width: 640px) {
     .app-container {
         padding: 1rem;

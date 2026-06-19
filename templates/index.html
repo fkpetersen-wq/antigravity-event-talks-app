@@ -35,20 +35,20 @@
             <div class="actions-section">
                 <div class="search-box">
                     <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                    <input type="text" id="search-input" placeholder="Buscar actualizaciones...">
+                    <input type="text" id="search-input" placeholder="Buscar actualizaciones..." aria-label="Buscar notas de lanzamiento de BigQuery por palabra clave">
                 </div>
                 
-                <button id="refresh-btn" class="btn btn-primary" title="Refrescar notas de lanzamiento">
+                <button id="refresh-btn" class="btn btn-primary" title="Refrescar notas de lanzamiento" aria-label="Sincronizar notas de lanzamiento">
                     <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i>
                     <span>Sincronizar</span>
                 </button>
 
-                <button id="export-csv-btn" class="btn btn-secondary" title="Exportar notas actuales a CSV">
+                <button id="export-csv-btn" class="btn btn-secondary" title="Exportar notas actuales a CSV" aria-label="Exportar notas de lanzamiento activas a CSV">
                     <i class="fa-solid fa-file-csv"></i>
                     <span>Exportar CSV</span>
                 </button>
 
-                <button id="theme-toggle" class="btn btn-secondary" title="Cambiar tema">
+                <button id="theme-toggle" class="btn btn-secondary" title="Cambiar tema" aria-label="Alternar entre tema claro y tema oscuro">
                     <i class="fa-solid fa-moon" id="theme-icon"></i>
                 </button>
             </div>
@@ -72,10 +72,17 @@
                     </div>
                 </div>
 
-                <!-- Tweet Composer Card -->
                 <div class="glass-card tweet-card" id="tweet-composer">
                     <div class="card-header">
                         <h3><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h3>
+                        <div class="header-actions">
+                            <button id="reset-draft-btn" class="btn-reset" title="Restablecer borrador" aria-label="Restablecer borrador de Tweet" disabled>
+                                <i class="fa-solid fa-arrow-rotate-left"></i>
+                            </button>
+                            <button id="close-composer-btn" class="btn-close-composer" title="Cerrar compositor" aria-label="Cerrar compositor en móvil" style="display: none;">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
                         <span class="composer-status" id="composer-status">Ningún update seleccionado</span>
                     </div>
                     <div class="composer-body">
@@ -101,7 +108,7 @@
                             </label>
                         </div>
 
-                        <button id="tweet-btn" class="btn btn-twitter" disabled>
+                        <button id="tweet-btn" class="btn btn-twitter" disabled aria-label="Publicar borrador en X/Twitter">
                             <i class="fa-brands fa-x-twitter"></i>
                             <span>Publicar en X</span>
                         </button>
@@ -157,6 +164,9 @@
             <p>BigQuery Release Notes Dashboard &copy; 2026. Desarrollado con Flask y CSS Vanilla.</p>
         </footer>
     </div>
+
+    <!-- Contenedor para notificaciones Toast -->
+    <div id="toast-container" class="toast-container" role="alert" aria-live="polite"></div>
 
     <!-- Custom JS -->
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>

@@ -32,6 +32,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const tweetBtn = document.getElementById('tweet-btn');
     const includeLinkCb = document.getElementById('include-link');
     const addHashtagsCb = document.getElementById('add-hashtags');
+    const resetDraftBtn = document.getElementById('reset-draft-btn');
+    const closeComposerBtn = document.getElementById('close-composer-btn');
+    
+    // Contenedor de notificaciones
+    const toastContainer = document.getElementById('toast-container');
+
+    // --- FUNCIÓN DE NOTIFICACIONES TOAST ---
+    function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        
+        let iconClass = 'fa-circle-check';
+        if (type === 'error') iconClass = 'fa-circle-xmark';
+        if (type === 'info') iconClass = 'fa-circle-info';
+        
+        toast.innerHTML = `
+            <i class="fa-solid ${iconClass}"></i>
+            <span>${message}</span>
+        `;
+        
+        toastContainer.appendChild(toast);
+        
+        // Animación de salida y remoción
+        setTimeout(() => {
+            toast.classList.add('hide');
+            toast.addEventListener('transitionend', () => {
+                toast.remove();
+            });
+        }, 3000);
+    }
 
     // --- TEMA CLARO/OSCURO ---
     const savedTheme = localStorage.getItem('theme') || 'dark';
@@ -108,6 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 
                 showError(false);
                 applyFiltersAndSearch();
+                showToast(`Sincronización completada (${allReleases.length} notas)`, 'success');
             } else {
                 throw new Error(data.error || 'No se pudieron sincronizar las notas.');
             }
@@ -115,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('Fetch error:', error);
             document.getElementById('error-message').textContent = error.message || 'Error de conexión con el servidor.';
             showError(true);
+            showToast('Fallo al actualizar las notas de lanzamiento', 'error');
         } finally {
             showLoading(false);
             refreshBtn.disabled = false;
@@ -207,6 +239,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Mantener fecha original
             }
 
+            // Atributos de Accesibilidad (A11y)
+            card.tabIndex = 0;
+            card.setAttribute('role', 'button');
+            card.setAttribute('aria-label', `Actualización de BigQuery: ${release.title}. Categoría: ${release.category.name}. Publicada el ${formattedDate}. Presiona Enter o barra espaciadora para redactar un Tweet.`);
+
             card.innerHTML = `
                 <div class="card-top">
                     <div class="meta-info">
@@ -214,11 +251,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="release-date"><i class="fa-regular fa-calendar-days"></i> ${formattedDate}</span>
                     </div>
                     <div class="card-actions" onclick="event.stopPropagation()">
-                        <button class="card-action-btn copy-card-btn" title="Copiar al portapapeles">
+                        <button class="card-action-btn copy-card-btn" title="Copiar al portapapeles" aria-label="Copiar texto de esta actualización al portapapeles">
                             <i class="fa-regular fa-copy"></i>
                         </button>
                         ${release.link ? `
-                            <a href="${release.link}" target="_blank" class="card-action-btn official-link-icon" title="Ver en el sitio de Google Cloud">
+                            <a href="${release.link}" target="_blank" class="card-action-btn official-link-icon" title="Ver en el sitio de Google Cloud" aria-label="Ver nota en el sitio oficial de Google Cloud">
                                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
                             </a>
                         ` : ''}
@@ -240,13 +277,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     const icon = copyBtn.querySelector('i');
                     icon.className = 'fa-solid fa-check';
                     copyBtn.classList.add('copied');
+                    showToast('Copiado al portapapeles con éxito', 'success');
                     setTimeout(() => {
                         icon.className = 'fa-regular fa-copy';
                         copyBtn.classList.remove('copied');
                     }, 2000);
                 }).catch(err => {
                     console.error('Error al copiar: ', err);
+                    showToast('Error al copiar al portapapeles', 'error');
                 });
+            });
+
+            // Evento de selección con teclado (A11y)
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectReleaseNote(release, card);
+                }
             });
 
             // Evento de selección
@@ -289,12 +336,18 @@ document.addEventListener('DOMContentLoaded', () => {
         includeLinkCb.disabled = false;
         addHashtagsCb.disabled = false;
         tweetBtn.disabled = false;
+        resetDraftBtn.disabled = false;
 
         // Mostrar previsualización
         selectedNotePreview.innerHTML = `
             <div class="preview-title">${release.title}</div>
             <div>${stripHtml(release.content).substring(0, 150)}...</div>
         `;
+
+        // Abrir en móviles y mostrar controles
+        const composerElement = document.getElementById('tweet-composer');
+        composerElement.classList.add('open');
+        closeComposerBtn.style.display = 'block';
 
         // Generar texto del tweet
         generateTweetText();
@@ -313,6 +366,12 @@ document.addEventListener('DOMContentLoaded', () => {
         includeLinkCb.disabled = true;
         addHashtagsCb.disabled = true;
         tweetBtn.disabled = true;
+        resetDraftBtn.disabled = true;
+        
+        // Cerrar en móviles y ocultar controles
+        const composerElement = document.getElementById('tweet-composer');
+        composerElement.classList.remove('open');
+        closeComposerBtn.style.display = 'none';
         
         charCount.textContent = '0';
         charCount.className = 'char-counter';
@@ -410,7 +469,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Botón Exportar CSV
     exportCsvBtn.addEventListener('click', () => {
-        if (filteredReleases.length === 0) return;
+        if (filteredReleases.length === 0) {
+            showToast('No hay actualizaciones para exportar', 'error');
+            return;
+        }
         
         const headers = ['Fecha', 'Categoría', 'Título', 'Enlace', 'Contenido'];
         const rows = filteredReleases.map(release => {
@@ -434,6 +496,25 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        
+        showToast(`CSV exportado (${filteredReleases.length} notas)`, 'success');
+    });
+
+    // Botón Restablecer borrador
+    resetDraftBtn.addEventListener('click', () => {
+        generateTweetText();
+        showToast('Borrador restablecido', 'info');
+    });
+
+    // Botón Cerrar Composer (móvil/modal)
+    closeComposerBtn.addEventListener('click', () => {
+        selectedRelease = null;
+        const prevSelected = document.querySelector('.release-card.selected');
+        if (prevSelected) {
+            prevSelected.classList.remove('selected');
+        }
+        disableComposer();
+        showToast('Compositor cerrado', 'info');
     });
 
     // Barra de Búsqueda
