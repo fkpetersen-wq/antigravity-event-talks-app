@@ -1,0 +1,33 @@
+# Entornos virtuales de Python
+.venv/
+venv/
+ENV/
+env/
+target/
+dist/
+build/
+
+# Archivos de caché de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Base de datos y variables de entorno
+.env
+.env.*
+*.db
+*.sqlite
+
+# Archivos del sistema operativo e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp

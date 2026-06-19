@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Mantente al día con las últimas novedades y notas de lanzamiento de Google BigQuery de manera visual e interactiva.">
+    <title>BigQuery Release Notes Dashboard</title>
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Background decorative elements -->
+        <div class="bg-glow bg-glow-1"></div>
+        <div class="bg-glow bg-glow-2"></div>
+
+        <header class="app-header">
+            <div class="brand-section">
+                <div class="logo-container">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                    <div class="logo-badge">BQ</div>
+                </div>
+                <div class="brand-text">
+                    <h1 id="main-title">BigQuery Releases</h1>
+                    <p class="subtitle" id="feed-desc">Notas de lanzamiento oficiales de Google BigQuery en tiempo real.</p>
+                </div>
+            </div>
+            
+            <div class="actions-section">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Buscar actualizaciones...">
+                </div>
+                
+                <button id="refresh-btn" class="btn btn-primary" title="Refrescar notas de lanzamiento">
+                    <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i>
+                    <span>Sincronizar</span>
+                </button>
+
+                <button id="theme-toggle" class="btn btn-secondary" title="Cambiar tema">
+                    <i class="fa-solid fa-moon" id="theme-icon"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="app-content">
+            <!-- Sidebar: Stats and Tweet Builder -->
+            <aside class="app-sidebar">
+                <!-- Stats Card -->
+                <div class="glass-card stats-card">
+                    <h3>Resumen del Feed</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-value" id="total-count">0</span>
+                            <span class="stat-label">Actualizaciones</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="last-update-time">--:--</span>
+                            <span class="stat-label">Última Sincronía</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tweet Composer Card -->
+                <div class="glass-card tweet-card" id="tweet-composer">
+                    <div class="card-header">
+                        <h3><i class="fa-brands fa-x-twitter"></i> Tweet Composer</h3>
+                        <span class="composer-status" id="composer-status">Ningún update seleccionado</span>
+                    </div>
+                    <div class="composer-body">
+                        <div class="selected-note-preview" id="selected-note-preview">
+                            <p class="placeholder-text">Selecciona una actualización de la lista para redactar un Tweet automáticamente.</p>
+                        </div>
+                        <div class="tweet-textarea-wrapper">
+                            <textarea id="tweet-text" maxlength="280" placeholder="El texto del Tweet se generará aquí..." disabled></textarea>
+                            <div class="char-counter"><span id="char-count">0</span>/280</div>
+                        </div>
+                        
+                        <!-- Recomendador de hashtags / estilo de tweet -->
+                        <div class="tweet-options">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="include-link" checked disabled>
+                                <span class="checkmark"></span>
+                                Incluir enlace oficial
+                            </label>
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="add-hashtags" checked disabled>
+                                <span class="checkmark"></span>
+                                Añadir hashtags (#BigQuery #GoogleCloud)
+                            </label>
+                        </div>
+
+                        <button id="tweet-btn" class="btn btn-twitter" disabled>
+                            <i class="fa-brands fa-x-twitter"></i>
+                            <span>Publicar en X</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Feed Section -->
+            <section class="feed-section">
+                <!-- Filter tabs -->
+                <div class="filter-tabs">
+                    <button class="filter-tab active" data-filter="all">Todos</button>
+                    <button class="filter-tab" data-filter="new">Nuevas Funciones</button>
+                    <button class="filter-tab" data-filter="changed">Cambios</button>
+                    <button class="filter-tab" data-filter="deprecated">Deprecados</button>
+                    <button class="filter-tab" data-filter="fixed">Correcciones</button>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loading-state" class="loading-container hidden">
+                    <div class="pulse-loader">
+                        <div class="pulse-ring"></div>
+                        <i class="fa-solid fa-database loader-inner-icon"></i>
+                    </div>
+                    <p>Obteniendo actualizaciones de BigQuery...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="error-container hidden">
+                    <div class="error-icon">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h3>¡Oops! Algo salió mal</h3>
+                    <p id="error-message">No se pudieron cargar las notas de lanzamiento.</p>
+                    <button id="retry-btn" class="btn btn-secondary">Reintentar</button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-container hidden">
+                    <i class="fa-solid fa-magnifying-glass-minus empty-icon"></i>
+                    <h3>No se encontraron resultados</h3>
+                    <p>Prueba ajustando los filtros o la búsqueda.</p>
+                </div>
+
+                <!-- Releases Feed -->
+                <div id="releases-feed" class="releases-grid">
+                    <!-- Dinámicamente inyectado por JavaScript -->
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>BigQuery Release Notes Dashboard &copy; 2026. Desarrollado con Flask y CSS Vanilla.</p>
+        </footer>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
