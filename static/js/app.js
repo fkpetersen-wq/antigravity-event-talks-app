@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- ELEMENTOS DEL DOM ---
     const refreshBtn = document.getElementById('refresh-btn');
     const refreshIcon = document.getElementById('refresh-icon');
+    const exportCsvBtn = document.getElementById('export-csv-btn');
     const themeToggle = document.getElementById('theme-toggle');
     const themeIcon = document.getElementById('theme-icon');
     const searchInput = document.getElementById('search-input');
@@ -212,15 +213,41 @@ document.addEventListener('DOMContentLoaded', () => {
                         <span class="badge ${release.category.badgeClass}">${release.category.name}</span>
                         <span class="release-date"><i class="fa-regular fa-calendar-days"></i> ${formattedDate}</span>
                     </div>
-                    ${release.link ? `
-                        <a href="${release.link}" target="_blank" class="official-link-icon" title="Ver en el sitio de Google Cloud" onclick="event.stopPropagation()">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                        </a>
-                    ` : ''}
+                    <div class="card-actions" onclick="event.stopPropagation()">
+                        <button class="card-action-btn copy-card-btn" title="Copiar al portapapeles">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        ${release.link ? `
+                            <a href="${release.link}" target="_blank" class="card-action-btn official-link-icon" title="Ver en el sitio de Google Cloud">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                        ` : ''}
+                    </div>
                 </div>
                 <h2 class="release-title">${release.title}</h2>
                 <div class="release-html-content">${release.content}</div>
             `;
+
+            // Evento de copia al portapapeles
+            const copyBtn = card.querySelector('.copy-card-btn');
+            copyBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const plainTitle = release.title;
+                const plainContent = stripHtml(release.content);
+                const textToCopy = `${plainTitle}\n\n${plainContent}${release.link ? `\n\nEnlace: ${release.link}` : ''}`;
+                
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    const icon = copyBtn.querySelector('i');
+                    icon.className = 'fa-solid fa-check';
+                    copyBtn.classList.add('copied');
+                    setTimeout(() => {
+                        icon.className = 'fa-regular fa-copy';
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Error al copiar: ', err);
+                });
+            });
 
             // Evento de selección
             card.addEventListener('click', () => selectReleaseNote(release, card));
@@ -380,6 +407,34 @@ document.addEventListener('DOMContentLoaded', () => {
     // Botón Refrescar
     refreshBtn.addEventListener('click', fetchReleases);
     retryBtn.addEventListener('click', fetchReleases);
+
+    // Botón Exportar CSV
+    exportCsvBtn.addEventListener('click', () => {
+        if (filteredReleases.length === 0) return;
+        
+        const headers = ['Fecha', 'Categoría', 'Título', 'Enlace', 'Contenido'];
+        const rows = filteredReleases.map(release => {
+            const date = release.published;
+            const category = release.category.name;
+            const title = release.title.replace(/"/g, '""');
+            const link = release.link;
+            const content = stripHtml(release.content).replace(/"/g, '""').replace(/\s+/g, ' ').trim();
+            
+            return `"${date}","${category}","${title}","${link}","${content}"`;
+        });
+        
+        const csvContent = "\uFEFF" + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `bigquery_release_notes_${new Date().toISOString().slice(0,10)}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    });
 
     // Barra de Búsqueda
     searchInput.addEventListener('input', (e) => {
